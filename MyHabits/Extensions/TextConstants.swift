@@ -21,7 +21,7 @@ enum TextConstants{
     
     static let deleteHabit = "Удалить привычку"
     
-    static let score = "Счетчик"
+    static let score = "Счетчик: "
     
     static let activity = "Активность"
     
