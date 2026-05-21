@@ -22,11 +22,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         
         let habitsViewController = HabitsViewController()
         let habitsNavigationController = UINavigationController(rootViewController: habitsViewController)
-        habitsNavigationController.tabBarItem = UITabBarItem(title: "Привычки", image: UIImage(systemName: "square.split.1x2.fill"), tag: 0)
+        habitsNavigationController.tabBarItem = UITabBarItem(title: TextConstants.habits, image: UIImage(systemName: "square.split.1x2.fill"), tag: 0)
         
         let infoViewController = InfoViewController()
         let infoNavigationController = UINavigationController(rootViewController: infoViewController)
-        infoNavigationController.tabBarItem = UITabBarItem(title: "Информация", image: UIImage(systemName: "info.circle.fill"), tag: 1)
+        infoNavigationController.tabBarItem = UITabBarItem(title: TextConstants.infoTitle, image: UIImage(systemName: "info.circle.fill"), tag: 1)
         
         tabBarController.viewControllers = [habitsNavigationController, infoNavigationController]
         
