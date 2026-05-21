@@ -9,7 +9,7 @@ import UIKit
 
 class InfoViewController: UIViewController {
     
-    let titleLabel: UILabel = {
+    private let titleLabel: UILabel = {
         let label = UILabel()
         label.text = TextConstants.infoTitleText
         label.font = UIFont.systemFont(ofSize: 17, weight: .semibold)
@@ -19,7 +19,7 @@ class InfoViewController: UIViewController {
         return label
     }()
     
-    let infoTextLabel: UILabel = {
+    private let infoTextLabel: UILabel = {
         let label = UILabel()
         label.text = TextConstants.infoContentText
         label.font = UIFont.systemFont(ofSize: 17, weight: .regular)
@@ -30,7 +30,7 @@ class InfoViewController: UIViewController {
         return label
     }()
     
-    let scrollView: UIScrollView = {
+    private let scrollView: UIScrollView = {
         let scrollView = UIScrollView()
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.showsVerticalScrollIndicator = true
@@ -38,7 +38,7 @@ class InfoViewController: UIViewController {
         return scrollView
     }()
     
-    let contentView: UIView = {
+    private let contentView: UIView = {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
         

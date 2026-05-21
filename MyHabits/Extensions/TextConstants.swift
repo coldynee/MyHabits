@@ -8,6 +8,27 @@
 import Foundation
 
 enum TextConstants{
+    
+    static let habits = "Привычки"
+    
+    static let deleteHabitQuestion = "Вы хотите удалить привычку "
+    
+    static let remove = "Удалить"
+    
+    static let save = "Сохранить"
+    
+    static let cancel = "Отмена"
+    
+    static let deleteHabit = "Удалить привычку"
+    
+    static let score = "Счетчик"
+    
+    static let activity = "Активность"
+    
+    static let edit = "Править"
+
+    static let motivation = "Все получится!"
+    
     static let today = "Сегодня"
     
     static let create = "Создать"

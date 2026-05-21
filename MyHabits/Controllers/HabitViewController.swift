@@ -7,9 +7,16 @@
 
 import UIKit
 
-class HabitViewController: UIViewController {
+protocol HabitViewControllerDelegate: AnyObject {
+    func didUpdateHabit(_ habit: Habit)
+    func didDeleteHabit(_ habit: Habit)
+}
 
-    let habitNameLabel: UILabel = {
+class HabitViewController: UIViewController {
+    weak var delegate: HabitViewControllerDelegate?
+    var habitToEdit: Habit?
+    
+    private let habitNameLabel: UILabel = {
         let label = UILabel()
         label.text = TextConstants.habitName
         label.font = UIFont.systemFont(ofSize: 13, weight: .semibold)
@@ -19,7 +26,7 @@ class HabitViewController: UIViewController {
         return label
     }()
     
-    let habitNameTextField: UITextField = {
+    private let habitNameTextField: UITextField = {
         let textField = UITextField()
         textField.placeholder = TextConstants.habitNamePlaceholder
         textField.font = UIFont.systemFont(ofSize: 17, weight: .regular)
@@ -29,7 +36,7 @@ class HabitViewController: UIViewController {
         return textField
     }()
     
-    let habitColorLabel: UILabel = {
+    private let habitColorLabel: UILabel = {
         let label = UILabel()
         label.text = TextConstants.habitColorTitle
         label.font = UIFont.systemFont(ofSize: 13, weight: .semibold)
@@ -39,7 +46,7 @@ class HabitViewController: UIViewController {
         return label
     }()
     
-    let habitColorPickerButton: UIButton = {
+    private let habitColorPickerButton: UIButton = {
         let button = UIButton()
         button.backgroundColor = .random
         button.layer.cornerRadius = 15
@@ -48,7 +55,7 @@ class HabitViewController: UIViewController {
         return button
     }()
     
-    let habitTimeTitleLabel: UILabel = {
+    private let habitTimeTitleLabel: UILabel = {
         let label = UILabel()
         label.text = TextConstants.habitTimeTitle
         label.font = UIFont.systemFont(ofSize: 13, weight: .semibold)
@@ -58,7 +65,7 @@ class HabitViewController: UIViewController {
         return label
     }()
     
-    let habitTimeLabel: UILabel = {
+    private let habitTimeLabel: UILabel = {
         let label = UILabel()
         label.text = TextConstants.habitPreTime
         label.font = UIFont.systemFont(ofSize: 17, weight: .regular)
@@ -68,7 +75,7 @@ class HabitViewController: UIViewController {
         return label
     }()
     
-    let habitTimePicker: UIDatePicker = {
+    private let habitTimePicker: UIDatePicker = {
         let datePicker = UIDatePicker()
         datePicker.datePickerMode = .time
         datePicker.preferredDatePickerStyle = .wheels
@@ -77,14 +84,24 @@ class HabitViewController: UIViewController {
         return datePicker
     }()
     
-    let scrollView: UIScrollView = {
+    private let habitRemoveButton: UIButton = {
+        let button = UIButton()
+        button.setTitle(TextConstants.deleteHabit, for: .normal)
+        button.setTitleColor(.systemRed, for: .normal)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.isHidden = true
+        
+        return button
+    }()
+    
+    private let scrollView: UIScrollView = {
         let scrollView = UIScrollView()
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         
         return scrollView
     }()
     
-    let contentView: UIView = {
+    private let contentView: UIView = {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
         
@@ -103,6 +120,23 @@ class HabitViewController: UIViewController {
         setupConstraints()
         setupTargets()
         setupHideKeyboardOnTap()
+        
+        if let habit = habitToEdit {
+            fillFieldsWithHabit(habit)
+        }
+    }
+    
+    private func fillFieldsWithHabit(_ habit: Habit) {
+        habitNameTextField.text = habit.name
+        currentHabitNameInputed = habit.name
+        
+        habitColorPickerButton.backgroundColor = habit.color
+        
+        habitTimePicker.date = habit.date
+        formatTime()
+        updateHabitTimeLabel()
+        
+        habitRemoveButton.isHidden = false
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -121,7 +155,7 @@ class HabitViewController: UIViewController {
         navigationItem.title = TextConstants.create
         navigationController?.navigationBar.tintColor = UIColor(named: "Violet")
         let cancelButton = UIBarButtonItem(
-            title: "Отменить",
+            title: TextConstants.cancel,
             style: .plain,
             target: self,
             action: #selector(cancelButtonPressed)
@@ -129,7 +163,7 @@ class HabitViewController: UIViewController {
         
         navigationItem.leftBarButtonItem = cancelButton
         let saveButton = UIBarButtonItem(
-            title: "Сохранить",
+            title: TextConstants.save,
             style: .plain,
             target: self,
             action: #selector(saveButtonPressed)
@@ -149,9 +183,13 @@ class HabitViewController: UIViewController {
         contentView.addSubview(habitTimeTitleLabel)
         contentView.addSubview(habitTimeLabel)
         contentView.addSubview(habitTimePicker)
+        contentView.addSubview(habitRemoveButton)
         formatTime()
         updateHabitTimeLabel()
         currentHabitNameInputed = habitNameTextField.text ?? ""
+        if habitToEdit == nil {
+                habitRemoveButton.isHidden = true
+            }
     }
     
     private func setupConstraints() {
@@ -170,7 +208,8 @@ class HabitViewController: UIViewController {
             contentView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
             contentView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
             contentView.widthAnchor.constraint(equalTo: scrollView.widthAnchor),
-            
+            contentView.heightAnchor.constraint(greaterThanOrEqualTo: scrollView.heightAnchor),
+
             //habitNameLabel
             habitNameLabel.topAnchor.constraint(equalTo: contentView.topAnchor),
             habitNameLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
@@ -211,14 +250,23 @@ class HabitViewController: UIViewController {
             habitTimePicker.topAnchor.constraint(equalTo: habitTimeLabel.bottomAnchor, constant: 20),
             habitTimePicker.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             habitTimePicker.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            habitTimePicker.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -20)
+            habitTimePicker.heightAnchor.constraint(equalToConstant: 200),
+            
+            //habitRemoveButton
+            habitRemoveButton.topAnchor.constraint(equalTo: habitTimePicker.bottomAnchor, constant: 60),
+            habitRemoveButton.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            habitRemoveButton.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+            habitRemoveButton.heightAnchor.constraint(equalToConstant: 44)
+            
         ])
     }
     
     private func setupTargets() {
         habitNameTextField.addTarget(self, action: #selector(textFieldChanged), for: .editingChanged)
+        habitNameTextField.delegate = self
         habitTimePicker.addTarget(self, action: #selector(timePickerChanged), for: .valueChanged)
         habitColorPickerButton.addTarget(self, action: #selector(colorChangePressed), for: .touchUpInside)
+        habitRemoveButton.addTarget(self, action: #selector(removeButtonTapped), for: .touchUpInside)
     }
     
     private func setupKeyboardObservers() {
@@ -255,18 +303,65 @@ class HabitViewController: UIViewController {
         habitTimeLabel.attributedText = attributedString
     }
     
-    @objc func textFieldChanged(_ sender: UITextField) {
+    @objc private func textFieldChanged(_ sender: UITextField) {
+        habitNameLabel.textColor = .black
         currentHabitNameInputed = habitNameTextField.text ?? ""
     }
     
-    @objc func cancelButtonPressed(_ sender: UIBarButtonItem) {
+    @objc private func cancelButtonPressed(_ sender: UIBarButtonItem) {
         dismiss(animated: true)
     }
-    @objc func saveButtonPressed(_ sender: UIBarButtonItem) {
-        
+    @objc private func saveButtonPressed(_ sender: UIBarButtonItem) {
+        if habitNameTextField.text == "" {
+            habitNameLabel.textColor = .systemRed
+        } else {
+            if let existingHabit = habitToEdit {
+                existingHabit.name = currentHabitNameInputed
+                existingHabit.date = habitTimePicker.date
+                existingHabit.color = habitColorPickerButton.backgroundColor ?? .random
+            } else {
+                let newHabit = Habit(
+                    name: currentHabitNameInputed,
+                    date: habitTimePicker.date,
+                    color: habitColorPickerButton.backgroundColor ?? .random
+                )
+                HabitsStore.shared.habits.append(newHabit)
+            }
+            HabitsStore.shared.save()
+            NotificationCenter.default.post(name: NSNotification.Name("HabitsDataDidChange"), object: nil)
+            if let habit = habitToEdit {
+                delegate?.didUpdateHabit(habit)
+            }
+            dismiss(animated: true)
+        }
     }
     
-    @objc func colorChangePressed(_ sender: UIButton) {
+    @objc private func removeButtonTapped(_ sender: UIButton) {
+        let remove = UIAlertAction(title: TextConstants.remove, style: .destructive) { [weak self] _ in
+            guard let self = self else { return }
+            
+            if let habitToDelete = self.habitToEdit {
+                if let index = HabitsStore.shared.habits.firstIndex(where: { $0 === habitToDelete }) {
+                    HabitsStore.shared.habits.remove(at: index)
+                    HabitsStore.shared.save()
+                    NotificationCenter.default.post(name: NSNotification.Name("HabitsDataDidChange"), object: nil)
+                    let mainViewController = HabitsViewController()
+                    let navigationController = UINavigationController(rootViewController: mainViewController)
+                    self.delegate?.didDeleteHabit(habitToDelete)
+                    self.dismiss(animated: true)
+                }
+            }
+        }
+        let cancel = UIAlertAction(title: TextConstants.cancel, style: .cancel)
+        
+        let alert = UIAlertController(title: TextConstants.deleteHabit + "?", message: TextConstants.deleteHabitQuestion + (habitToEdit?.name ?? habitNameLabel.text ?? "") + "?", preferredStyle: .alert)
+        alert.addAction(cancel)
+        alert.addAction(remove)
+        
+        self.present(alert, animated: true)
+    }
+    
+    @objc private func colorChangePressed(_ sender: UIButton) {
         let colorPicker = UIColorPickerViewController()
         colorPicker.delegate = self
         colorPicker.selectedColor = habitColorPickerButton.backgroundColor ?? .black
@@ -274,21 +369,21 @@ class HabitViewController: UIViewController {
         present(colorPicker, animated: true)
     }
     
-    @objc func timePickerChanged(_ sender: UIDatePicker) {
+    @objc private func timePickerChanged(_ sender: UIDatePicker) {
         formatTime()
         updateHabitTimeLabel()
     }
     
-    @objc func keyboardWillShow(_ notification: NSNotification) {
+    @objc private func keyboardWillShow(_ notification: NSNotification) {
         let keyboardHeight = (notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue.height
         scrollView.contentInset.bottom = keyboardHeight ?? 0.0
     }
     
-    @objc func keyboardWillHide(_ notification: NSNotification) {
+    @objc private func keyboardWillHide(_ notification: NSNotification) {
         scrollView.contentInset.bottom = 0.0
     }
     
-    @objc func hideKeyboard() {
+    @objc private func hideKeyboard() {
         view.endEditing(true)
     }
 }
@@ -301,5 +396,11 @@ extension HabitViewController: UIColorPickerViewControllerDelegate {
     
     func colorPickerViewControllerDidSelectColor(_ viewController: UIColorPickerViewController) {
         habitColorPickerButton.backgroundColor = viewController.selectedColor
+    }
+}
+extension HabitViewController: UITextFieldDelegate {
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        textField.resignFirstResponder()
+        return true
     }
 }
